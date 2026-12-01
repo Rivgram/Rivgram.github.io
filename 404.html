@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rivgram</title>
+<body style="margin:0;background:#17212b;color:#e9edf1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh">
+<div style="text-align:center;max-width:340px;padding:24px">
+<h1 style="font-weight:600;margin:0 0 8px">Rivgram</h1>
+<p id="s" style="color:#8fa3b8;margin:0 0 20px">Opening…</p>
+<a id="b" href="#" style="display:none;background:#3390ec;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:500">Open in Rivgram</a>
+</div>
+<script>
+var raw = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "");
+var parts = raw.split("/").filter(Boolean);
+var name = parts.length ? parts[parts.length - 1] : "";
+var deep = "rivgram://" + name;
+if (name) {
+  var btn = document.getElementById("b");
+  var label = name.charAt(0) === "+" ? "join this chat" : "open this chat";
+  document.getElementById("s").textContent = "You can " + label + " in the Rivgram app.";
+  btn.textContent = "Open in Rivgram";
+  btn.href = deep;
+  btn.style.display = "inline-block";
+  document.getElementById("b").addEventListener("click", function () { location.href = deep; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rivgram.app",
+      "sha256_cert_fingerprints": [
+        "7B:EB:DF:B3:34:D3:9B:09:29:0B:19:EF:5B:E3:1E:E6:0E:94:5A:16:45:15:60:4C:D2:77:04:3F:A7:A0:59:60"
+      ]
+    }
+  }
+]

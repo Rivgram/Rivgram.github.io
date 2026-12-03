@@ -1,28 +1,128 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17212b">
 <title>Rivgram</title>
-<body style="margin:0;background:#17212b;color:#e9edf1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh">
-<div style="text-align:center;max-width:340px;padding:24px">
-<h1 style="font-weight:600;margin:0 0 8px">Rivgram</h1>
-<p id="s" style="color:#8fa3b8;margin:0 0 20px">Opening…</p>
-<a id="b" href="#" style="display:none;background:#3390ec;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:500">Open in Rivgram</a>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+         background:#17212b; color:#e9edf1; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif }
+  .card { width:100%; max-width:360px; text-align:center }
+  .av { width:110px; height:110px; border-radius:55px; margin:0 auto 14px; background:#3390ec;
+        display:flex; align-items:center; justify-content:center; font-size:44px; font-weight:600; color:#fff;
+        background-size:cover; background-position:center; overflow:hidden }
+  .av img { width:100%; height:100%; object-fit:cover }
+  h1 { font-size:22px; font-weight:600; margin:0 0 4px; word-break:break-word }
+  #sub { color:#8fa3b8; font-size:15px; margin:0 0 10px }
+  #desc { color:#b6c1cd; font-size:14px; line-height:1.4; margin:0 0 20px; word-break:break-word }
+  .btn { display:block; background:#3390ec; color:#fff; padding:14px 22px; border-radius:10px;
+         text-decoration:none; font-weight:500; font-size:16px; margin-top:10px }
+  .btn2 { display:inline-block; margin-top:18px; color:#8fa3b8; font-size:14px; text-decoration:none }
+  .hidden { display:none }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="av" class="av hidden"></div>
+  <h1 id="title">Rivgram</h1>
+  <p id="sub">Links to Rivgram chats open in the app.</p>
+  <p id="desc"></p>
+  <a id="open" class="btn hidden" href="#">Open in Rivgram</a>
+  <a id="get" class="btn2" href="https://github.com/Rivgram/Rivgram">Get Rivgram</a>
 </div>
 <script>
-var raw = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "");
-var parts = raw.split("/").filter(Boolean);
-var name = parts.length ? parts[parts.length - 1] : "";
-var deep = "rivgram://" + name;
-if (name) {
-  var btn = document.getElementById("b");
-  var label = name.charAt(0) === "+" ? "join this chat" : "open this chat";
-  document.getElementById("s").textContent = "You can " + label + " in the Rivgram app.";
-  btn.textContent = "Open in Rivgram";
-  btn.href = deep;
-  btn.style.display = "inline-block";
-  document.getElementById("b").addEventListener("click", function () { location.href = deep; });
-}
+(function () {
+  var ru = (navigator.language || "en").toLowerCase().indexOf("ru") === 0;
+  var T = ru
+    ? { c: "канал", g: "группа", sub1: "подписчик", sub2: "подписчика", sub5: "подписчиков",
+        m1: "участник", m2: "участника", m5: "участников",
+        open: "Открыть в Rivgram", join: "Вступить в чат", get: "Скачать Rivgram",
+        hint: "Ссылки на чаты Rivgram открываются в приложении.", missing: "Приложение Rivgram не установлено?" }
+    : { c: "channel", g: "group", sub1: "subscriber", sub2: "subscribers", sub5: "subscribers",
+        m1: "member", m2: "members", m5: "members",
+        open: "Open in Rivgram", join: "Join this chat", get: "Get Rivgram",
+        hint: "Links to Rivgram chats open in the app.", missing: "Rivgram not installed?" };
+
+  function plural(n, a, b, c) {
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return a;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return b;
+    return c;
+  }
+  function num(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+
+  var path = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "");
+  var parts = path.split("/").filter(Boolean);
+  var name = parts.length ? parts[parts.length - 1] : "";
+  if (!/^\+?[A-Za-z0-9_]{3,64}$/.test(name)) name = "";
+
+  var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var title = (h.get("n") || "").slice(0, 64);
+  var kind = h.get("t") === "c" ? "c" : h.get("t") === "g" ? "g" : "";
+  var members = parseInt(h.get("m") || "0", 10) || 0;
+  var desc = (h.get("d") || "").slice(0, 120);
+  var photo = h.get("a") || "";
+
+  var elTitle = document.getElementById("title");
+  var elSub = document.getElementById("sub");
+  var elDesc = document.getElementById("desc");
+  var elOpen = document.getElementById("open");
+  var elGet = document.getElementById("get");
+  var elAv = document.getElementById("av");
+
+  elGet.textContent = T.get;
+
+  var shown = title || (name && name.charAt(0) !== "+" ? name : "");
+  if (shown) elTitle.textContent = shown;
+
+  var bits = [];
+  if (kind === "c") bits.push(T.c); else if (kind === "g") bits.push(T.g);
+  if (members > 0) {
+    var word = kind === "c" ? plural(members, T.sub1, T.sub2, T.sub5) : plural(members, T.m1, T.m2, T.m5);
+    bits.push(num(members) + " " + word);
+  }
+  if (bits.length) elSub.textContent = bits.join(" · ");
+  else if (!name) elSub.textContent = T.hint;
+  else elSub.textContent = "rivgram/" + name;
+
+  if (desc) elDesc.textContent = desc; else elDesc.className = "hidden";
+
+  if (name || title) {
+    var deep = "rivgram://" + (name || "");
+    elOpen.textContent = name.charAt(0) === "+" ? T.join : T.open;
+    elOpen.href = deep;
+    elOpen.classList.remove("hidden");
+    elOpen.addEventListener("click", function (e) {
+      e.preventDefault();
+      location.href = deep;
+      setTimeout(function () { location.href = "https://github.com/Rivgram/Rivgram"; }, 1200);
+    });
+    elGet.textContent = T.missing + " " + T.get;
+  }
+
+  var letter = (shown || "R").trim().charAt(0).toUpperCase();
+  elAv.classList.remove("hidden");
+  if (photo) {
+    var img = document.createElement("img");
+    img.alt = "";
+    img.src = "data:image/jpeg;base64," + photo.replace(/-/g, "+").replace(/_/g, "/");
+    img.onerror = function () { elAv.textContent = letter; };
+    elAv.appendChild(img);
+  } else {
+    var pal = ["#cc5049", "#d67722", "#955cdb", "#40a920", "#368ad1", "#c055c4", "#11a5a5", "#d47a3e"];
+    var sum = 0;
+    for (var i = 0; i < shown.length; i++) sum = (sum + shown.charCodeAt(i)) % pal.length;
+    elAv.style.background = pal[shown.length ? sum : 4];
+    elAv.textContent = letter;
+  }
+
+  if (ru) document.documentElement.lang = "ru";
+})();
 </script>
 </body>
 </html>
